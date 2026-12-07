@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """쓰레드 연결 글(첫 글 + 이어지는 답글 체인) 게시 — 문의 답글 없음.
 python3 publish_thread_chain.py <날짜폴더> [--dry]
-폴더 안 쓰레드_체인.json = {"topic_tag": "누수", "posts": ["첫 글(후킹, 번호 쓰지 않음)", "두 번째 글", ...]}
+폴더 안 쓰레드_체인.json = {"topic_tag": "누수", "image_url": "(선택) 첫 글에 붙일 질문 사진 주소", "posts": ["첫 글(후킹, 번호 쓰지 않음)", "두 번째 글", ...]}
+image_url 이 있으면 첫 글에 사진을 붙인다(사진 실패 시 글자만 올림).
 각 글은 직전 글에 답글로 이어 붙는다. 중간에 실패하면 폴더의 thread_progress.json 에 올라간 id가 남고,
 다시 실행하면 이어서 올린다(이미 올라간 글은 건너뜀).
 """
@@ -54,14 +55,25 @@ def main():
     token, uid = env["THREADS_TOKEN"], env["THREADS_USER_ID"]
     prog_path = os.path.join(HERE, folder, "thread_progress.json")
     ids = json.load(open(prog_path)) if os.path.exists(prog_path) else []
+    img = spec.get("image_url")
     for i in range(len(ids), len(posts)):
         p = dict(media_type="TEXT", text=posts[i])
         if i == 0 and tag:
             p["topic_tag"] = tag
         if i > 0:
             p["reply_to_id"] = ids[-1]
-        cid = call("POST", f"{uid}/threads", token, **p)["id"]
-        wait_ready(cid, token)
+        cid = None
+        if i == 0 and img:
+            try:
+                q = dict(p); q["media_type"] = "IMAGE"; q["image_url"] = img
+                cid = call("POST", f"{uid}/threads", token, **q)["id"]
+                wait_ready(cid, token)
+            except SystemExit as e:
+                print("사진 첨부 실패, 글자만 올립니다:", e)
+                cid = None
+        if cid is None:
+            cid = call("POST", f"{uid}/threads", token, **p)["id"]
+            wait_ready(cid, token)
         time.sleep(1)
         pid = call("POST", f"{uid}/threads_publish", token, creation_id=cid)["id"]
         ids.append(pid)
