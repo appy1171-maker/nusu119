@@ -82,5 +82,26 @@ def main():
         time.sleep(4)
     first = call("GET", ids[0], token, fields="permalink,timestamp")
     print(json.dumps(first, ensure_ascii=False))
+    ig_link_comment(folder, env, first.get("permalink"))
+
+def ig_link_comment(folder, env, link):
+    """같은 폴더의 인스타 게시물(ig_media.json)에 쓰레드 링크 댓글을 한 번만 단다. 실패해도 쓰레드 게시는 그대로 둔다."""
+    media_path = os.path.join(HERE, folder, "ig_media.json")
+    done_path = os.path.join(HERE, folder, "ig_comment.json")
+    if not link or not os.path.exists(media_path) or os.path.exists(done_path):
+        return
+    media = json.load(open(media_path))["media_id"]
+    token = env["INSTAGRAM_TOKEN"]
+    msg = f"더 자세한 내용은 쓰레드에 정리해 뒀어요\n{link}"
+    req = urllib.request.Request(f"https://graph.facebook.com/v21.0/{media}/comments",
+                                 data=urllib.parse.urlencode({"message": msg, "access_token": token}).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            cid = json.load(r).get("id")
+        json.dump({"comment_id": cid, "link": link}, open(done_path, "w"))
+        print("인스타 쓰레드 링크 댓글 완료 id =", cid)
+    except Exception as e:
+        body = e.read().decode() if hasattr(e, "read") else str(e)
+        print("인스타 링크 댓글 실패(쓰레드 게시는 완료):", body.replace(token, "[TOKEN]"))
 
 main()

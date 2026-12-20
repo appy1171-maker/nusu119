@@ -55,6 +55,8 @@ def main():
     wait_ready(parent, token)
     media = call("POST", f"{uid}/media_publish", token, creation_id=parent)["id"]
     print("게시 완료, media_id =", media)
+    # 쓰레드 체인을 올린 뒤 이 게시물에 쓰레드 링크 댓글을 달기 위해 저장
+    json.dump({"media_id": media}, open(os.path.join(HERE, folder, "ig_media.json"), "w"))
     time.sleep(3)
     print(json.dumps(call("GET", media, token, fields="permalink,media_type,timestamp"), ensure_ascii=False))
 
