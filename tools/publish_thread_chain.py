@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """쓰레드 연결 글(첫 글 + 이어지는 답글 체인) 게시 — 문의 답글 없음.
 python3 publish_thread_chain.py <날짜폴더> [--dry]
-폴더 안 쓰레드_체인.json = {"topic_tag": "누수", "image_url": "(선택) 첫 글에 붙일 질문 사진 주소", "posts": ["첫 글(후킹, 번호 쓰지 않음)", "두 번째 글", ...]}
-image_url 이 있으면 첫 글에 사진을 붙인다(사진 실패 시 글자만 올림).
+폴더 안 쓰레드_체인.json = {"topic_tag": "누수", "image_url": "(선택) 첫 글 사진 주소", "posts": ["첫 글", "두 번째 글", ...]}
+posts 의 각 항목은 글자만 쓰거나 {"text": "글", "images": ["사진주소1", "사진주소2"]} 로 쓸 수 있다.
+사진 1장이면 사진 글, 2~10장이면 여러 장(캐러셀) 글로 올린다. 사진이 실패하면 그 글은 글자만 올린다.
 각 글은 직전 글에 답글로 이어 붙는다. 중간에 실패하면 폴더의 thread_progress.json 에 올라간 id가 남고,
 다시 실행하면 이어서 올린다(이미 올라간 글은 건너뜀).
 """
@@ -44,18 +45,25 @@ def main():
     folder = sys.argv[1]
     dry = "--dry" in sys.argv
     spec = json.load(open(os.path.join(HERE, folder, "쓰레드_체인.json"), encoding="utf-8"))
-    posts, tag = spec["posts"], spec.get("topic_tag")
+    tag = spec.get("topic_tag")
+    posts, pimgs = [], []
+    for j, it in enumerate(spec["posts"]):
+        if isinstance(it, dict):
+            posts.append(it["text"]); pimgs.append(list(it.get("images") or []))
+        else:
+            posts.append(it); pimgs.append([])
+    if spec.get("image_url") and not pimgs[0]:
+        pimgs[0] = [spec["image_url"]]
     for i, t in enumerate(posts, 1):
         if len(t) > 500:
             raise SystemExit(f"{i}번째 글이 {len(t)}자(500자 초과)")
-    print(f"글 {len(posts)}개, 글자수 {[len(t) for t in posts]}, 주제 {tag}")
+    print(f"글 {len(posts)}개, 글자수 {[len(t) for t in posts]}, 사진 {[len(x) for x in pimgs]}, 주제 {tag}")
     if dry:
         return
     env = load_env()
     token, uid = env["THREADS_TOKEN"], env["THREADS_USER_ID"]
     prog_path = os.path.join(HERE, folder, "thread_progress.json")
     ids = json.load(open(prog_path)) if os.path.exists(prog_path) else []
-    img = spec.get("image_url")
     for i in range(len(ids), len(posts)):
         p = dict(media_type="TEXT", text=posts[i])
         if i == 0 and tag:
@@ -63,13 +71,22 @@ def main():
         if i > 0:
             p["reply_to_id"] = ids[-1]
         cid = None
-        if i == 0 and img:
+        imgs = pimgs[i][:10]
+        if imgs:
             try:
-                q = dict(p); q["media_type"] = "IMAGE"; q["image_url"] = img
-                cid = call("POST", f"{uid}/threads", token, **q)["id"]
+                if len(imgs) == 1:
+                    q = dict(p); q["media_type"] = "IMAGE"; q["image_url"] = imgs[0]
+                    cid = call("POST", f"{uid}/threads", token, **q)["id"]
+                else:
+                    kids = []
+                    for u in imgs:
+                        k = call("POST", f"{uid}/threads", token, media_type="IMAGE", image_url=u, is_carousel_item="true")["id"]
+                        wait_ready(k, token); kids.append(k)
+                    q = dict(p); q["media_type"] = "CAROUSEL"; q["children"] = ",".join(kids)
+                    cid = call("POST", f"{uid}/threads", token, **q)["id"]
                 wait_ready(cid, token)
             except SystemExit as e:
-                print("사진 첨부 실패, 글자만 올립니다:", e)
+                print(f"{i+1}번째 글 사진 첨부 실패, 글자만 올립니다:", e)
                 cid = None
         if cid is None:
             cid = call("POST", f"{uid}/threads", token, **p)["id"]
