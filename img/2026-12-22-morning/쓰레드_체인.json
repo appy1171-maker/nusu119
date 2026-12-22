@@ -1,0 +1,30 @@
+{
+ "topic_tag": "누수",
+ "posts": [
+  {
+   "text": "난방배관 누수는 눈으로 봐선 어디서 새는지 진짜 안 보여.\n\n현장에서 남긴 사진으로 어떻게 찾는지 보여줄게.",
+   "images": [
+    "https://raw.githubusercontent.com/appy1171-maker/nusu119/main/img/2026-12-22-morning/site03.jpg"
+   ]
+  },
+  {
+   "text": "먼저 압력부터 걸어 봐. 바늘이 서서히 내려가면 어딘가 새고 있다는 거야.",
+   "images": [
+    "https://raw.githubusercontent.com/appy1171-maker/nusu119/main/img/2026-12-22-morning/site04.jpg"
+   ]
+  },
+  {
+   "text": "그다음엔 배관에 수소 섞인 가스를 넣고 탐지기로 새어 나오는 데를 따라가. 바닥을 여기저기 안 깨려고 하는 작업이야.",
+   "images": [
+    "https://raw.githubusercontent.com/appy1171-maker/nusu119/main/img/2026-12-22-morning/site02.jpg"
+   ]
+  },
+  {
+   "text": "위치를 좁힌 다음에 바닥을 열면 이렇게 배관이 드러나. 주변이 젖어 있었고, 사진은 이음 부속으로 연결한 모습.",
+   "images": [
+    "https://raw.githubusercontent.com/appy1171-maker/nusu119/main/img/2026-12-22-morning/site01.jpg"
+   ]
+  },
+  "보일러 물 보충이 자꾸 뜨면 그냥 채우고 넘기지 마. 날짜만 적어 둬도 원인 찾을 때 훨씬 빨라."
+ ]
+}
