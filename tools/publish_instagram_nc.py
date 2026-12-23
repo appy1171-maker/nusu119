@@ -29,7 +29,7 @@ def call(method, path, token, **params):
         raise SystemExit(f"API 오류 {path}: {e.read().decode().replace(token, '[TOKEN]')}")
 
 def wait_ready(cid, token):
-    for _ in range(40):
+    for _ in range(100):
         st = call("GET", cid, token, fields="status_code")
         if st.get("status_code") == "FINISHED":
             return
