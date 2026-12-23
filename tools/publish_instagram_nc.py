@@ -46,6 +46,15 @@ def main():
     cards = sorted(glob.glob(os.path.join(HERE, folder, "card*.jpg")))[:10]
     caption = open(os.path.join(HERE, folder, "인스타_설명.txt"), encoding="utf-8").read().strip()
     print(f"카드 {len(cards)}장, 설명글 {len(caption)}자")
+    if os.path.exists(os.path.join(HERE, folder, "reel.mp4")):
+        print("릴스 게시 (reel.mp4)")
+        if dry:
+            return
+        reel = call("POST", f"{uid}/media", token, media_type="REELS", video_url=f"{base}/reel.mp4",
+                    caption=caption, thumb_offset="1500", share_to_feed="true")["id"]
+        wait_ready(reel, token)
+        finish(folder, uid, token, reel)
+        return
     if dry:
         return
     kids = [call("POST", f"{uid}/media", token, image_url=f"{base}/{os.path.basename(c)}", is_carousel_item="true")["id"] for c in cards]
@@ -53,7 +62,10 @@ def main():
         wait_ready(k, token)
     parent = call("POST", f"{uid}/media", token, media_type="CAROUSEL", children=",".join(kids), caption=caption)["id"]
     wait_ready(parent, token)
-    media = call("POST", f"{uid}/media_publish", token, creation_id=parent)["id"]
+    finish(folder, uid, token, parent)
+
+def finish(folder, uid, token, creation_id):
+    media = call("POST", f"{uid}/media_publish", token, creation_id=creation_id)["id"]
     print("게시 완료, media_id =", media)
     # 쓰레드 체인을 올린 뒤 이 게시물에 쓰레드 링크 댓글을 달기 위해 저장
     json.dump({"media_id": media}, open(os.path.join(HERE, folder, "ig_media.json"), "w"))
